@@ -34,6 +34,17 @@ Each input becomes one stream, in argument order. The manifest appears after ver
 
 The socket binds to IPv4 loopback by default. You can select an alternate literal address and port with `-bind` or `-peer`. For an explicitly selected private network, supply `-allow-private` at both ends and pass each endpoint's literal address. Wildcard and public addresses are rejected. Traffic is readable and modifiable by parties who can observe the path, so use a trusted test environment.
 
+## Recheck received files
+
+Run `ackferry verify DIRECTORY` after a transfer or copy. Use the original
+receiver directory with its generated manifest and numbered streams.
+The command checks the stream count, names, byte lengths and SHA-256
+digests offline. It rejects extra files, symlinks and incomplete transfers.
+It expects the receiver's manifest field order and spelling, ignoring
+whitespace. Keep the directory unchanged during verification. This detects
+accidental corruption. A party that can rewrite both files and manifest
+can still supply matching data.
+
 ## Repeat a link failure
 
 ```sh

@@ -126,3 +126,47 @@ func assertMissing(t *testing.T, path string) {
 		t.Fatalf("%s: expected missing path, got %v", path, err)
 	}
 }
+
+func TestVerifyOutput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "received")
+	s := &stagedOutput{path: path}
+	writers, finalize, err := s.sinks(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = writers[0].Write([]byte("abc")); err != nil {
+		t.Fatal(err)
+	}
+	if err = verifyOutput(t.Context(), path); err == nil {
+		t.Fatal("accepted incomplete transfer")
+	}
+	if err = finalize([]ackferry.StreamStats{{Bytes: 3, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("abc")))}}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.cleanup(); err != nil {
+		t.Fatal(err)
+	}
+	if err = run(t.Context(), []string{"verify", path}); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(path, "stream-01.bin")
+	if err = os.WriteFile(file, []byte("xyz"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = verifyOutput(t.Context(), path); err == nil {
+		t.Fatal("accepted changed bytes")
+	}
+	if err = os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "target")
+	if err = os.WriteFile(target, []byte("abc"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Symlink(target, file); err != nil {
+		t.Fatal(err)
+	}
+	if err = verifyOutput(t.Context(), path); err == nil {
+		t.Fatal("accepted symlink")
+	}
+}
