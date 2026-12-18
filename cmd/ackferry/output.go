@@ -10,6 +10,11 @@ import (
 	"github.com/orivstelq/ackferry"
 )
 
+type manifestEntry struct {
+	File string `json:"file"`
+	ackferry.StreamStats
+}
+
 type stagedOutput struct {
 	path      string
 	dir       *os.Root
@@ -53,11 +58,7 @@ func (s *stagedOutput) publish(streams []ackferry.StreamStats) error {
 	if err != nil || !os.SameFile(current, s.dirInfo) {
 		return errors.Join(errors.New("output directory changed during the transfer"), err)
 	}
-	type entry struct {
-		File string `json:"file"`
-		ackferry.StreamStats
-	}
-	entries := make([]entry, len(streams))
+	entries := make([]manifestEntry, len(streams))
 	for i, file := range s.files {
 		if err := errors.Join(file.Sync(), file.Close()); err != nil {
 			s.files[i] = nil
@@ -74,7 +75,7 @@ func (s *stagedOutput) publish(streams []ackferry.StreamStats) error {
 		if err := s.dir.Remove(part); err != nil {
 			return err
 		}
-		entries[i] = entry{File: base, StreamStats: streams[i]}
+		entries[i] = manifestEntry{File: base, StreamStats: streams[i]}
 	}
 	const part = "manifest.part"
 	file, err := s.dir.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)

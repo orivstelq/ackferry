@@ -34,13 +34,22 @@ func main() {
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		usage()
-		return errors.New("choose send, receive, or simulate")
+		return errors.New("choose send, receive, simulate, or verify")
 	}
 	switch args[0] {
 	case "send":
 		return send(ctx, args[1:])
 	case "receive":
 		return receive(ctx, args[1:])
+	case "verify":
+		if len(args) != 2 {
+			return errors.New("verify requires a received directory")
+		}
+		if err := verifyOutput(ctx, args[1]); err != nil {
+			return err
+		}
+		_, err := fmt.Fprintln(os.Stdout, "received streams verified")
+		return err
 	case "simulate":
 		return simulate(ctx, args[1:])
 	case "version", "--version":
@@ -63,6 +72,7 @@ func usage() {
   ackferry send     [-peer 127.0.0.1:7007] FILE [FILE ...]
   ackferry receive  [-bind 127.0.0.1:7007]  -out NEW_DIRECTORY
   ackferry simulate [-drop-every N]        FILE [FILE ...]
+  ackferry verify DIRECTORY
   ackferry version
 
 Use -h after a command for its options.
